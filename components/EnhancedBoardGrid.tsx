@@ -303,13 +303,13 @@ const EnhancedBoardGrid: React.FC<EnhancedBoardGridProps> = ({
     return 'bg-white hover:bg-gray-100';
   };
 
-  const getSquareContent = (square: SquareState): JSX.Element => {
+  const getSquareContent = (square: SquareState): JSX.Element | null => {
     if (!square) return <span>-</span>;
     if (square.isOwned)
       return <span className="text-lg">{square.ownerNFT}</span>;
     if (selectedSquares.includes(square.index))
       return <CheckCircle className="w-6 h-6 text-white" />;
-    return <span className="text-gray-300 text-xs">{square.index}</span>;
+    return null;
   };
 
   const clearSelection = () => {
@@ -479,12 +479,15 @@ const EnhancedBoardGrid: React.FC<EnhancedBoardGridProps> = ({
                   {homeNumbers.map((homeNum, colIndex) => {
                     const squareIndex = rowIndex * 10 + colIndex;
                     const square = squares[squareIndex];
+                    const squareNumber = String(squareIndex + 1).padStart(2, '0');
+                    const hasForeground =
+                      !square || square.isOwned || selectedSquares.includes(square.index);
                     return (
                       <button
                         key={squareIndex}
                         onClick={() => handleSquareClick(squareIndex)}
                         className={cn(
-                          'flex-1 aspect-square flex items-center justify-center relative text-sm font-medium border-b border-r border-gray-400 cursor-pointer',
+                          'group/square flex-1 aspect-square flex items-center justify-center relative text-sm font-medium border-b border-r border-gray-400 cursor-pointer',
                           getSquareBackgroundColor(square),
                         )}
                         disabled={
@@ -493,8 +496,19 @@ const EnhancedBoardGrid: React.FC<EnhancedBoardGridProps> = ({
                           square.isAnimating ||
                           !board.isActive
                         }
+                        aria-label={`Square ${squareNumber}${square?.isOwned ? ', sold' : ''}${square && selectedSquares.includes(square.index) ? ', selected' : ''}`}
                         title={`Square ${homeNum}-${awayNum} (${displayTeams.topTeam.abbreviation}-${displayTeams.leftTeam.abbreviation})`}
                       >
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'pointer-events-none absolute text-xs font-normal tabular-nums text-gray-500 opacity-0 [@media(hover:hover)]:group-hover/square:opacity-50',
+                            hasForeground && 'bottom-0.5 right-1 text-[10px]',
+                            square?.isOwned && 'text-gray-200',
+                          )}
+                        >
+                          {squareNumber}
+                        </span>
                         {getSquareContent(square)}
                       </button>
                     );
